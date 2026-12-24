@@ -42,6 +42,10 @@
     }
     .sugerencias { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .chip-sug { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-weight: 600; }
+    .paso-seccion {
+      background: #eff6ff; border: 1px solid #93c5fd; border-left: 5px solid #0f3a5d;
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 18px;
+    }
     .paso-url { font-size: 12px; color: #64748b; margin-bottom: 10px; word-break: break-all; }
     .paso-img { width: 100%; border-radius: 10px; border: 1px solid #cbd5e1; display: block; }
     .vacio { text-align: center; padding: 48px; background: #ffffff; border-radius: 14px; border: 1px dashed #94a3b8; color: #475569; }
@@ -80,7 +84,9 @@
       </div>
       <div class="topbar-fila">
         <div class="acciones">
+          <button id="btnAgregarSeccion">+ Sección</button>
           <button id="btnAgregarNota">+ Nota</button>
+          <button id="btnRedactarFormal" class="btn-amber">✨ Redactar formal</button>
           <button id="btnGuardarHist" class="btn-indigo">💾 Guardar en historial</button>
           <button id="btnVerHist">📚 Historial</button>
           <button id="btnDocx" class="btn-primary">Word (.docx)</button>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Grabador de Pantalla — Manuales Paso a Paso",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Grabador de pantalla que captura clics automáticamente y genera manuales de usuario paso a paso en español.",
   "permissions": [
     "activeTab",

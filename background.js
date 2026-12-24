@@ -10,6 +10,9 @@ async function obtenerEstado() {
       pausado: false,
       tituloManual: 'Manual de Usuario',
       autorManual: '',
+      colorMarcador: '#DC2626',
+      autoBlur: true,
+      logoDataUrl: '',
       pasos: [],
     }
   );
@@ -73,7 +76,7 @@ async function capturarPestana(windowId) {
   }
 }
 
-async function anotarCaptura(dataUrl, evento, numeroPaso) {
+async function anotarCaptura(dataUrl, evento, numeroPaso, colorMarcador = '#DC2626', autoBlur = true) {
   if (!dataUrl || typeof OffscreenCanvas === 'undefined') {
     return dataUrl;
   }
@@ -87,44 +90,74 @@ async function anotarCaptura(dataUrl, evento, numeroPaso) {
     ctx.drawImage(bitmap, 0, 0);
 
     if (
-      typeof evento.x === 'number' &&
-      typeof evento.y === 'number' &&
       evento.viewportWidth > 0 &&
       evento.viewportHeight > 0
     ) {
       const scaleX = bitmap.width / evento.viewportWidth;
       const scaleY = bitmap.height / evento.viewportHeight;
-      const cx = Math.round(evento.x * scaleX);
-      const cy = Math.round(evento.y * scaleY);
-      const radio = Math.max(18, Math.round(22 * scaleX));
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, radio + 10, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
-      ctx.fill();
+      // Auto-censura (blur) sobre campos de contraseña / sensibles
+      if (autoBlur && Array.isArray(evento.blurRects)) {
+        for (const r of evento.blurRects) {
+          const rx = Math.max(0, Math.round(r.left * scaleX));
+          const ry = Math.max(0, Math.round(r.top * scaleY));
+          const rw = Math.min(bitmap.width - rx, Math.round(r.width * scaleX));
+          const rh = Math.min(bitmap.height - ry, Math.round(r.height * scaleY));
+          if (rw > 4 && rh > 4) {
+            ctx.save();
+            ctx.filter = 'blur(12px)';
+            ctx.drawImage(bitmap, rx, ry, rw, rh, rx, ry, rw, rh);
+            ctx.restore();
+          }
+        }
+      }
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, radio, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(4, Math.round(4 * scaleX));
-      ctx.strokeStyle = '#DC2626';
-      ctx.stroke();
+      // Marco exacto alrededor del botón/campo (Bounding Box)
+      if (evento.bbox && evento.bbox.width > 4 && evento.bbox.height > 4) {
+        const bx = Math.round(evento.bbox.left * scaleX) - 4;
+        const by = Math.round(evento.bbox.top * scaleY) - 4;
+        const bw = Math.round(evento.bbox.width * scaleX) + 8;
+        const bh = Math.round(evento.bbox.height * scaleY) + 8;
+        ctx.save();
+        ctx.strokeStyle = colorMarcador;
+        ctx.lineWidth = Math.max(3, Math.round(3 * scaleX));
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.restore();
+      }
 
-      const badgeR = Math.max(13, Math.round(14 * scaleX));
-      const bx = Math.min(bitmap.width - badgeR - 4, cx + radio);
-      const by = Math.max(badgeR + 4, cy - radio);
-      ctx.beginPath();
-      ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
-      ctx.fillStyle = '#DC2626';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.stroke();
+      if (typeof evento.x === 'number' && typeof evento.y === 'number') {
+        const cx = Math.round(evento.x * scaleX);
+        const cy = Math.round(evento.y * scaleY);
+        const radio = Math.max(18, Math.round(22 * scaleX));
 
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = `bold ${Math.max(14, Math.round(15 * scaleX))}px Arial, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(numeroPaso), bx, by + 1);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radio + 10, 0, Math.PI * 2);
+        ctx.fillStyle = `${colorMarcador}38`;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(4, Math.round(4 * scaleX));
+        ctx.strokeStyle = colorMarcador;
+        ctx.stroke();
+
+        const badgeR = Math.max(13, Math.round(14 * scaleX));
+        const bx = Math.min(bitmap.width - badgeR - 4, cx + radio);
+        const by = Math.max(badgeR + 4, cy - radio);
+        ctx.beginPath();
+        ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+        ctx.fillStyle = colorMarcador;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold ${Math.max(14, Math.round(15 * scaleX))}px Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(numeroPaso), bx, by + 1);
+      }
     }
 
     const outBlob = await canvas.convertToBlob({ type: 'image/png' });
@@ -228,6 +261,10 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
       estado.grabando = true;
       estado.pausado = false;
       if (mensaje.tituloManual) estado.tituloManual = mensaje.tituloManual;
+      if (mensaje.autorManual !== undefined) estado.autorManual = mensaje.autorManual;
+      if (mensaje.colorMarcador) estado.colorMarcador = mensaje.colorMarcador;
+      if (mensaje.autoBlur !== undefined) estado.autoBlur = mensaje.autoBlur;
+      if (mensaje.logoDataUrl !== undefined) estado.logoDataUrl = mensaje.logoDataUrl;
 
       const tab = await inyectarEnPestanaActiva();
       if (tab?.url) {
@@ -329,7 +366,7 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
 
       if (esMismoCampo) {
         const imagenAnotada = captura
-          ? await anotarCaptura(captura, ev, ultimoPaso.numero)
+          ? await anotarCaptura(captura, ev, ultimoPaso.numero, estado.colorMarcador, estado.autoBlur)
           : ultimoPaso.imagen;
         ultimoPaso.descripcion = ev.descripcion || ultimoPaso.descripcion;
         ultimoPaso.marcaTiempo = new Date().toISOString();
@@ -345,7 +382,7 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
 
       const numeroPaso = estado.pasos.length + 1;
       const imagenAnotada = captura
-        ? await anotarCaptura(captura, ev, numeroPaso)
+        ? await anotarCaptura(captura, ev, numeroPaso, estado.colorMarcador, estado.autoBlur)
         : null;
 
       const nuevoPaso = {

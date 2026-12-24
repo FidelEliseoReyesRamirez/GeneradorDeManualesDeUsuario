@@ -203,8 +203,43 @@
     barraEl.appendChild(btnStop);
   }
 
+  function obtenerBbox(el) {
+    const objetivo =
+      el?.closest?.(
+        'button, a, [role="button"], [role="tab"], [role="menuitem"], input, select, textarea, label',
+      ) || el;
+    if (!objetivo?.getBoundingClientRect) return null;
+    const r = objetivo.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    return {
+      left: Math.round(r.left),
+      top: Math.round(r.top),
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+    };
+  }
+
+  function obtenerRectsSensibles() {
+    const rects = [];
+    document
+      .querySelectorAll('input[type="password"], [data-sensible="true"]')
+      .forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) {
+          rects.push({
+            left: Math.round(r.left),
+            top: Math.round(r.top),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+          });
+        }
+      });
+    return rects;
+  }
+
   function enviarPaso(evento) {
     if (barraEl) barraEl.style.display = 'none';
+    const blurRects = obtenerRectsSensibles();
     setTimeout(() => {
       try {
         chrome.runtime.sendMessage(
@@ -212,6 +247,7 @@
             tipo: 'REGISTRAR_PASO',
             evento: {
               ...evento,
+              blurRects,
               url: window.location.href,
               viewportWidth: window.innerWidth,
               viewportHeight: window.innerHeight,
@@ -256,9 +292,10 @@
 
       const x = e.clientX;
       const y = e.clientY;
+      const bbox = obtenerBbox(e.target);
       const descripcion = describirInteraccion(e.target, 'click');
       mostrarDestelloVisual(x, y);
-      enviarPaso({ x, y, descripcion });
+      enviarPaso({ x, y, bbox, descripcion });
     },
     true,
   );
@@ -274,12 +311,13 @@
       const rect = el.getBoundingClientRect();
       const x = Math.round(rect.left + rect.width / 2);
       const y = Math.round(rect.top + rect.height / 2);
+      const bbox = obtenerBbox(el);
       const campoKey = `${tag}:${el.id || el.name || el.getAttribute('placeholder') || el.getAttribute('aria-label') || 'campo'}`;
       const descripcion = describirInteraccion(
         el,
         tag === 'select' ? 'select' : 'input',
       );
-      enviarPaso({ x, y, descripcion, campoKey });
+      enviarPaso({ x, y, bbox, descripcion, campoKey });
     },
     true,
   );

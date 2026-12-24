@@ -4,7 +4,9 @@ const CLAVE_HISTORIAL = 'manuales_historial';
 const tituloManual = document.getElementById('tituloManual');
 const autorManual = document.getElementById('autorManual');
 const listaPasos = document.getElementById('listaPasos');
+const btnAgregarSeccion = document.getElementById('btnAgregarSeccion');
 const btnAgregarNota = document.getElementById('btnAgregarNota');
+const btnRedactarFormal = document.getElementById('btnRedactarFormal');
 const btnGuardarHist = document.getElementById('btnGuardarHist');
 const btnVerHist = document.getElementById('btnVerHist');
 const btnDocx = document.getElementById('btnDocx');
@@ -106,13 +108,17 @@ function render() {
     return;
   }
 
+  let numPasoVisible = 0;
   estadoActual.pasos.forEach((paso, idx) => {
+    const esSeccion = paso.tipo === 'seccion';
+    if (!esSeccion) numPasoVisible += 1;
+
     const card = document.createElement('div');
-    card.className = 'paso';
+    card.className = esSeccion ? 'paso-seccion' : 'paso';
 
     const hdr = document.createElement('div');
     hdr.className = 'paso-hdr';
-    hdr.innerHTML = `<span class="paso-num">Paso ${idx + 1}</span>`;
+    hdr.innerHTML = `<span class="paso-num">${esSeccion ? 'SECCIÓN' : `Paso ${numPasoVisible}`}</span>`;
 
     const acciones = document.createElement('div');
     acciones.className = 'paso-acciones';
@@ -201,34 +207,37 @@ function render() {
       await guardar();
     });
 
-    const sugWrap = document.createElement('div');
-    sugWrap.className = 'sugerencias';
-    SUGERENCIAS_PASO.forEach((sug) => {
-      const chip = document.createElement('button');
-      chip.className = 'chip-sug';
-      chip.textContent = `+ ${sug}`;
-      chip.addEventListener('click', async () => {
-        inputDesc.value = sug;
-        paso.descripcion = sug;
-        await guardar();
+    card.appendChild(hdr);
+    card.appendChild(inputDesc);
+
+    if (!esSeccion) {
+      const sugWrap = document.createElement('div');
+      sugWrap.className = 'sugerencias';
+      SUGERENCIAS_PASO.forEach((sug) => {
+        const chip = document.createElement('button');
+        chip.className = 'chip-sug';
+        chip.textContent = `+ ${sug}`;
+        chip.addEventListener('click', async () => {
+          inputDesc.value = sug;
+          paso.descripcion = sug;
+          await guardar();
+        });
+        sugWrap.appendChild(chip);
       });
-      sugWrap.appendChild(chip);
-    });
+      card.appendChild(sugWrap);
+    }
 
     const urlDiv = document.createElement('div');
     urlDiv.className = 'paso-url';
     urlDiv.textContent = paso.url || '';
 
-    card.appendChild(hdr);
-    card.appendChild(inputDesc);
-    card.appendChild(sugWrap);
     if (paso.url) card.appendChild(urlDiv);
 
     if (paso.imagen) {
       const img = document.createElement('img');
       img.className = 'paso-img';
       img.src = paso.imagen;
-      img.alt = `Captura paso ${idx + 1}`;
+      img.alt = `Captura paso ${numPasoVisible}`;
       card.appendChild(img);
     }
 
@@ -472,6 +481,48 @@ tituloManual.addEventListener('change', async () => {
 autorManual.addEventListener('change', async () => {
   estadoActual.autorManual = autorManual.value.trim();
   await guardar();
+});
+
+function formalizarTextoPaso(texto) {
+  let t = String(texto || '').trim();
+  if (!t) return t;
+  t = t
+    .replace(/^Haz clic en /i, 'Seleccione ')
+    .replace(/^Presiona el botón /i, 'Haga clic en el botón ')
+    .replace(/^Presiona la tecla /i, 'Pulse la tecla ')
+    .replace(/^Escribe /i, 'Ingrese ')
+    .replace(/^Completa el campo /i, 'Complete el campo ')
+    .replace(/^Selecciona /i, 'Seleccione ')
+    .replace(/^Ingresa a la pantalla /i, 'Acceda a la pantalla ')
+    .replace(/^Se abre la pantalla /i, 'El sistema mostrará la pantalla ')
+    .replace(/^Revisa esta pantalla /i, 'Verifique la información mostrada en pantalla ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+btnAgregarSeccion.addEventListener('click', async () => {
+  const titulo = prompt('Nombre de la sección o capítulo:');
+  if (!titulo) return;
+  estadoActual.pasos.unshift({
+    id: `${Date.now()}-sec`,
+    tipo: 'seccion',
+    numero: 1,
+    descripcion: titulo.trim(),
+    url: '',
+    marcaTiempo: new Date().toISOString(),
+    imagen: null,
+  });
+  await guardar();
+  render();
+});
+
+btnRedactarFormal.addEventListener('click', async () => {
+  estadoActual.pasos.forEach((p) => {
+    if (p.tipo !== 'seccion') {
+      p.descripcion = formalizarTextoPaso(p.descripcion);
+    }
+  });
+  await guardar();
+  render();
 });
 
 btnAgregarNota.addEventListener('click', async () => {

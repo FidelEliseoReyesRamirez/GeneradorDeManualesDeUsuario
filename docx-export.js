@@ -127,16 +127,46 @@
     const medias = [];
     const cuerpo = [];
 
-    // Portada
-    cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="1400" w:after="200"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3A5D"/><w:sz w:val="48"/></w:rPr><w:t>${escXml(titulo)}</w:t></w:r></w:p>`);
+    // Portada con logo opcional
+    if (manual.logoDataUrl && manual.logoDataUrl.startsWith('data:image/')) {
+      const logoBytes = dataUrlABytes(manual.logoDataUrl);
+      const extLogo = manual.logoDataUrl.includes('image/jpeg') ? 'jpg' : 'png';
+      const logoNombre = `logo-portada.${extLogo}`;
+      rels.push(`<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${logoNombre}"/>`);
+      medias.push({ nombre: `word/media/${logoNombre}`, contenido: logoBytes });
+      const lcx = 1600000;
+      const lcy = 1600000;
+      cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="800" w:after="240"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${lcx}" cy="${lcy}"/><wp:docPr id="999" name="${logoNombre}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="999" name="${logoNombre}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${lcx}" cy="${lcy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+    }
+
+    cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="600" w:after="200"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3A5D"/><w:sz w:val="48"/></w:rPr><w:t>${escXml(titulo)}</w:t></w:r></w:p>`);
     cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:color w:val="0D9488"/><w:sz w:val="26"/></w:rPr><w:t>Manual de Usuario Paso a Paso</w:t></w:r></w:p>`);
     cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:color w:val="475569"/><w:sz w:val="22"/></w:rPr><w:t>Autor: ${escXml(autor)}  |  Fecha: ${escXml(fecha)}</w:t></w:r></w:p>`);
-    cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="400"/></w:pPr><w:r><w:rPr><w:color w:val="475569"/><w:sz w:val="20"/></w:rPr><w:t>Total de pasos: ${(manual.pasos || []).length}</w:t></w:r></w:p>`);
+    const pasosSolo = (manual.pasos || []).filter((p) => p.tipo !== 'seccion');
+    const secciones = (manual.pasos || []).filter((p) => p.tipo === 'seccion');
+    cuerpo.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="400"/></w:pPr><w:r><w:rPr><w:color w:val="475569"/><w:sz w:val="20"/></w:rPr><w:t>Total de pasos: ${pasosSolo.length}</w:t></w:r></w:p>`);
     cuerpo.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
 
+    // Índice automático si existen secciones
+    if (secciones.length > 0) {
+      cuerpo.push('<w:p><w:pPr><w:spacing w:after="140"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3A5D"/><w:sz w:val="32"/></w:rPr><w:t>Índice de Contenidos</w:t></w:r></w:p>');
+      secciones.forEach((sec, sIdx) => {
+        cuerpo.push(`<w:p><w:pPr><w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:color w:val="334155"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${sIdx + 1}. ${escXml(sec.descripcion)}</w:t></w:r></w:p>`);
+      });
+      cuerpo.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+    }
+
+    let numPaso = 0;
     (manual.pasos || []).forEach((paso, idx) => {
+      if (paso.tipo === 'seccion') {
+        cuerpo.push(
+          `<w:p><w:pPr><w:keepNext/><w:spacing w:before="320" w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="0F3A5D"/></w:pBdr></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3A5D"/><w:sz w:val="32"/></w:rPr><w:t xml:space="preserve">${escXml(paso.descripcion)}</w:t></w:r></w:p>`,
+        );
+        return;
+      }
+      numPaso += 1;
       cuerpo.push(
-        `<w:p><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="0D9488"/></w:pBdr></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3A5D"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">Paso ${idx + 1}: ${escXml(paso.descripcion)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80"/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="0D9488"/></w:pBdr></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3A5D"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">Paso ${numPaso}: ${escXml(paso.descripcion)}</w:t></w:r></w:p>`,
       );
       if (paso.url) {
         cuerpo.push(

@@ -6,7 +6,11 @@ Extensión de navegador (**Manifest V3**) que captura pantallas automáticamente
 
 ## Características principales
 
-- **Captura automática por interacción:** Registra cada clic (con marcador circular rojo y número de paso), escritura en formularios (agrupada por campo), selección en listas, tecla `Enter` y cambios de página/URL.
+- **Captura automática por interacción:** Registra cada clic (con marco exacto alrededor del botón/campo, círculo e insignia numerada en el color que elijas), escritura en formularios (agrupada por campo), selección en listas, tecla `Enter` y cambios de página/URL.
+- **Auto-censura de contraseñas:** Difumina automáticamente campos `type="password"` y elementos sensibles antes de guardar la captura.
+- **Personalización previa:** Configura título, autor, color del marcador y logo institucional para la portada desde el popup antes de iniciar.
+- **Secciones e índice automático:** Agrega capítulos en el editor y genera un índice automático en el `.docx`.
+- **Redacción formal:** Botón **`✨ Redactar formal`** para estandarizar automáticamente el tono institucional de todos los pasos.
 - **Mini-barra flotante en pantalla:** Permite **Pausar / Reanudar**, tomar **`+ Captura`** manual y **Finalizar** directamente desde la página (se oculta automáticamente durante la captura).
 - **Descripciones guiadas en español:** Redacta indicaciones claras según el elemento (*"Presiona el botón «Siguiente» para avanzar al siguiente paso"*, *"Escribe «...» en el campo «...»"*) e incluye sugerencias rápidas editables.
 - **Editor visual de anotaciones:** Dibuja **Círculos**, **Rectángulos**, **Flechas**, **Texto** y aplica **Difuminado (*Blur*)** para censurar datos sensibles antes de exportar, con soporte para **Deshacer** y **Restaurar original**.

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Editor de Manual de Usuario</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 24px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    .topbar {
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
+      padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;
+    }
+    .topbar-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .titulo-input {
+      font-size: 22px; font-weight: 800; color: #0f3a5d; border: 1px solid #e2e8f0;
+      border-radius: 8px; padding: 6px 10px; flex: 1; min-width: 240px;
+    }
+    .autor-input {
+      font-size: 13px; color: #334155; border: 1px solid #e2e8f0;
+      border-radius: 8px; padding: 8px 10px; width: 220px;
+    }
+    .titulo-input:focus, .autor-input:focus { outline: none; border-color: #0284c7; background: #f8fafc; }
+    .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { cursor: pointer; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+    button:hover { opacity: 0.92; }
+    .btn-primary { background: #0f3a5d; color: #ffffff; border-color: #0f3a5d; }
+    .btn-teal { background: #0d9488; color: #ffffff; border-color: #0d9488; }
+    .btn-amber { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .btn-indigo { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+    .btn-danger { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+    .paso {
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
+      padding: 18px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .paso-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .paso-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+    .paso-num { background: #0f3a5d; color: #ffffff; font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 99px; }
+    .paso-desc {
+      width: 100%; font-size: 15px; font-weight: 700; padding: 9px 11px;
+      border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; color: #0f172a;
+    }
+    .sugerencias { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip-sug { font-size: 11px; padding: 4px 8px; border-radius: 99px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-weight: 600; }
+    .paso-url { font-size: 12px; color: #64748b; margin-bottom: 10px; word-break: break-all; }
+    .paso-img { width: 100%; border-radius: 10px; border: 1px solid #cbd5e1; display: block; }
+    .vacio { text-align: center; padding: 48px; background: #ffffff; border-radius: 14px; border: 1px dashed #94a3b8; color: #475569; }
+    .atajos { font-size: 11.5px; color: #64748b; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 9999;
+    }
+    .modal-bg.abierto { display: flex; }
+    .modal-card {
+      background: #ffffff; border-radius: 14px; max-width: 1050px; width: 100%;
+      max-height: 94vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-toolbar {
+      padding: 12px 16px; border-bottom: 1px solid #cbd5e1; background: #f8fafc;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tool-btn.activo { background: #0f3a5d; color: #ffffff; border-color: #0f3a5d; }
+    .canvas-wrap { padding: 14px; overflow: auto; background: #e2e8f0; display: flex; justify-content: center; }
+    canvas { background: #ffffff; border: 1px solid #94a3b8; cursor: crosshair; max-width: 100%; height: auto; }
+    .hist-lista { padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+    .hist-item { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    @media print {
+      .acciones, .paso-acciones, .sugerencias, .atajos, .no-print { display: none !important; }
+      body { background: #ffffff; padding: 0; }
+      .paso { break-inside: avoid; border: 1px solid #cbd5e1; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="topbar-fila">
+        <input id="tituloManual" class="titulo-input" type="text" value="Manual de Usuario" placeholder="Título del manual" />
+        <input id="autorManual" class="autor-input" type="text" placeholder="Autor (ej. Fidel Reyes)" />
+      </div>
+      <div class="topbar-fila">
+        <div class="acciones">
+          <button id="btnAgregarNota">+ Nota</button>
+          <button id="btnGuardarHist" class="btn-indigo">💾 Guardar en historial</button>
+          <button id="btnVerHist">📚 Historial</button>
+          <button id="btnDocx" class="btn-primary">Word (.docx)</button>
+          <button id="btnPngTodos" class="btn-teal">Todos en PNG</button>
+          <button id="btnMarkdown">Markdown</button>
+          <button id="btnImprimir">PDF / Imprimir</button>
+          <button id="btnLimpiarTodo" class="btn-danger">Borrar todo</button>
+        </div>
+        <span class="atajos">Atajos: Alt+Shift+P (Pausar) · Alt+Shift+C (Captura rápida)</span>
+      </div>
+    </div>
+    <div id="listaPasos"></div>
+  </div>
+
+  <!-- Modal Dibujo / Figuras / Blur -->
+  <div id="modalDibujo" class="modal-bg">
+    <div class="modal-card">
+      <div class="modal-toolbar">
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button class="tool-btn activo" data-tool="circulo">⭕ Círculo</button>
+          <button class="tool-btn" data-tool="rect">⬜ Rectángulo</button>
+          <button class="tool-btn" data-tool="flecha">➡ Flecha</button>
+          <button class="tool-btn" data-tool="texto">T Texto</button>
+          <button class="tool-btn" data-tool="blur">▒ Difuminar</button>
+          <input id="colorPicker" type="color" value="#dc2626" title="Color de figura" style="height:32px; width:40px; cursor:pointer;" />
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btnDeshacerDibujo">↩ Deshacer</button>
+          <button id="btnRestaurarOrig" class="btn-amber">Restaurar original</button>
+          <button id="btnGuardarDibujo" class="btn-primary">Guardar figura</button>
+          <button id="btnCerrarDibujo" class="btn-danger">Cerrar</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvasEditor"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Historial de Manuales -->
+  <div id="modalHistorial" class="modal-bg">
+    <div class="modal-card" style="max-width:720px;">
+      <div class="modal-toolbar">
+        <strong style="font-size:15px; color:#0f3a5d;">Manuales guardados en historial</strong>
+        <button id="btnCerrarHist" class="btn-danger">Cerrar</button>
+      </div>
+      <div id="listaHistorial" class="hist-lista"></div>
+    </div>
+  </div>
+
+  <script src="docx-export.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>

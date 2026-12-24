@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Grabador de Pantalla</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; width: 320px; padding: 16px; background: #0f172a; color: #f8fafc; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .titulo { font-size: 15px; font-weight: 800; color: #38bdf8; margin: 0; }
+    .estado { font-size: 12px; padding: 3px 8px; border-radius: 99px; font-weight: 700; background: #1e293b; color: #94a3b8; }
+    .estado.rec { background: rgba(220,38,38,0.2); color: #f87171; border: 1px solid #ef4444; }
+    .estado.pause { background: rgba(217,119,6,0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .campo { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 13px; margin-bottom: 12px; }
+    .contador { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; }
+    .btns { display: flex; flex-direction: column; gap: 8px; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 12px; font-size: 13px; font-weight: 700; transition: opacity 0.15s; }
+    button:hover { opacity: 0.9; }
+    .btn-rec { background: #dc2626; color: #ffffff; }
+    .btn-pause { background: #d97706; color: #ffffff; }
+    .btn-stop { background: #0ea5e9; color: #082f49; }
+    .btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-del { background: transparent; color: #f87171; border: 1px solid rgba(248,113,113,0.4); }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <h1 class="titulo">Grabador de Pantalla</h1>
+    <span id="badgeEstado" class="estado">Listo</span>
+  </div>
+  <input id="inputTitulo" class="campo" type="text" placeholder="Título del manual (ej. Cómo crear un reporte)" />
+  <div id="txtContador" class="contador">0 pasos capturados</div>
+  <div class="btns">
+    <button id="btnGrabar" class="btn-rec">● Iniciar captura</button>
+    <button id="btnPausar" class="btn-pause" style="display:none;">⏸ Pausar captura</button>
+    <button id="btnDetener" class="btn-stop" style="display:none;">■ Detener y abrir manual</button>
+    <button id="btnEditor" class="btn-sec">Ver / Editar manual actual</button>
+    <button id="btnLimpiar" class="btn-del">Limpiar pasos</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

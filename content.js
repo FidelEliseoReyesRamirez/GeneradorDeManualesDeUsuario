@@ -255,6 +255,9 @@
           },
           () => {
             if (barraEl) barraEl.style.display = 'flex';
+            if (typeof evento.x === 'number' && typeof evento.y === 'number') {
+              mostrarDestelloVisual(evento.x, evento.y);
+            }
           },
         );
       } catch {
@@ -294,7 +297,6 @@
       const y = e.clientY;
       const bbox = obtenerBbox(e.target);
       const descripcion = describirInteraccion(e.target, 'click');
-      mostrarDestelloVisual(x, y);
       enviarPaso({ x, y, bbox, descripcion });
     },
     true,

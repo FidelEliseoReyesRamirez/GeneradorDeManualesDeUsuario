@@ -2,6 +2,7 @@ const CLAVE_PREFS = 'manual_preferencias';
 const badgeEstado = document.getElementById('badgeEstado');
 const inputTitulo = document.getElementById('inputTitulo');
 const inputAutor = document.getElementById('inputAutor');
+const chkMostrarNumero = document.getElementById('chkMostrarNumero');
 const chkAutoBlur = document.getElementById('chkAutoBlur');
 const inputLogo = document.getElementById('inputLogo');
 const logoPreview = document.getElementById('logoPreview');
@@ -16,6 +17,7 @@ const btnLimpiar = document.getElementById('btnLimpiar');
 let prefs = {
   colorMarcador: '#DC2626',
   autorManual: '',
+  mostrarNumero: true,
   autoBlur: true,
   logoDataUrl: '',
 };
@@ -26,6 +28,7 @@ async function guardarPrefs() {
 
 function pintarPrefs() {
   inputAutor.value = prefs.autorManual || '';
+  chkMostrarNumero.checked = prefs.mostrarNumero !== false;
   chkAutoBlur.checked = prefs.autoBlur !== false;
   document.querySelectorAll('.swatch').forEach((s) => {
     s.classList.toggle('activo', s.dataset.color === prefs.colorMarcador);
@@ -94,6 +97,11 @@ inputAutor.addEventListener('change', () => {
   void guardarPrefs();
 });
 
+chkMostrarNumero.addEventListener('change', () => {
+  prefs.mostrarNumero = chkMostrarNumero.checked;
+  void guardarPrefs();
+});
+
 chkAutoBlur.addEventListener('change', () => {
   prefs.autoBlur = chkAutoBlur.checked;
   void guardarPrefs();
@@ -126,6 +134,7 @@ btnGrabar.addEventListener('click', async () => {
       tituloManual: inputTitulo.value.trim() || 'Manual de Usuario',
       autorManual: prefs.autorManual,
       colorMarcador: prefs.colorMarcador,
+      mostrarNumero: prefs.mostrarNumero,
       autoBlur: prefs.autoBlur,
       logoDataUrl: prefs.logoDataUrl,
     },

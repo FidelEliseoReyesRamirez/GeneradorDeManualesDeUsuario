@@ -11,6 +11,7 @@ async function obtenerEstado() {
       tituloManual: 'Manual de Usuario',
       autorManual: '',
       colorMarcador: '#DC2626',
+      mostrarNumero: true,
       autoBlur: true,
       logoDataUrl: '',
       pasos: [],
@@ -76,7 +77,7 @@ async function capturarPestana(windowId) {
   }
 }
 
-async function anotarCaptura(dataUrl, evento, numeroPaso, colorMarcador = '#DC2626', autoBlur = true) {
+async function anotarCaptura(dataUrl, evento, numeroPaso, colorMarcador = '#DC2626', autoBlur = true, mostrarNumero = true) {
   if (!dataUrl || typeof OffscreenCanvas === 'undefined') {
     return dataUrl;
   }
@@ -141,22 +142,24 @@ async function anotarCaptura(dataUrl, evento, numeroPaso, colorMarcador = '#DC26
         ctx.strokeStyle = colorMarcador;
         ctx.stroke();
 
-        const badgeR = Math.max(13, Math.round(14 * scaleX));
-        const bx = Math.min(bitmap.width - badgeR - 4, cx + radio);
-        const by = Math.max(badgeR + 4, cy - radio);
-        ctx.beginPath();
-        ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
-        ctx.fillStyle = colorMarcador;
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.stroke();
+        if (mostrarNumero && numeroPaso !== null && numeroPaso !== undefined && String(numeroPaso) !== '') {
+          const badgeR = Math.max(13, Math.round(14 * scaleX));
+          const bx = Math.min(bitmap.width - badgeR - 4, cx + radio);
+          const by = Math.max(badgeR + 4, cy - radio);
+          ctx.beginPath();
+          ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+          ctx.fillStyle = colorMarcador;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
 
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold ${Math.max(14, Math.round(15 * scaleX))}px Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(numeroPaso), bx, by + 1);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `bold ${Math.max(14, Math.round(15 * scaleX))}px Arial, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(numeroPaso), bx, by + 1);
+        }
       }
     }
 
@@ -263,6 +266,7 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
       if (mensaje.tituloManual) estado.tituloManual = mensaje.tituloManual;
       if (mensaje.autorManual !== undefined) estado.autorManual = mensaje.autorManual;
       if (mensaje.colorMarcador) estado.colorMarcador = mensaje.colorMarcador;
+      if (mensaje.mostrarNumero !== undefined) estado.mostrarNumero = mensaje.mostrarNumero;
       if (mensaje.autoBlur !== undefined) estado.autoBlur = mensaje.autoBlur;
       if (mensaje.logoDataUrl !== undefined) estado.logoDataUrl = mensaje.logoDataUrl;
 
@@ -366,7 +370,7 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
 
       if (esMismoCampo) {
         const imagenAnotada = captura
-          ? await anotarCaptura(captura, ev, ultimoPaso.numero, estado.colorMarcador, estado.autoBlur)
+          ? await anotarCaptura(captura, ev, ultimoPaso.numero, estado.colorMarcador, estado.autoBlur, estado.mostrarNumero !== false)
           : ultimoPaso.imagen;
         ultimoPaso.descripcion = ev.descripcion || ultimoPaso.descripcion;
         ultimoPaso.marcaTiempo = new Date().toISOString();
@@ -382,7 +386,7 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
 
       const numeroPaso = estado.pasos.length + 1;
       const imagenAnotada = captura
-        ? await anotarCaptura(captura, ev, numeroPaso, estado.colorMarcador, estado.autoBlur)
+        ? await anotarCaptura(captura, ev, numeroPaso, estado.colorMarcador, estado.autoBlur, estado.mostrarNumero !== false)
         : null;
 
       const nuevoPaso = {
@@ -394,6 +398,10 @@ chrome.runtime.onMessage.addListener((mensaje, sender, sendResponse) => {
         marcaTiempo: new Date().toISOString(),
         campoKey: ev.campoKey || null,
         clicRel,
+        bbox: ev.bbox || null,
+        viewport: ev.viewportWidth > 0 ? { w: ev.viewportWidth, h: ev.viewportHeight } : null,
+        colorMarcador: estado.colorMarcador || '#DC2626',
+        mostrarNumero: estado.mostrarNumero !== false,
         zoomActivo: false,
         imagenOriginal: captura,
         imagen: imagenAnotada,

@@ -97,6 +97,73 @@ function generarZoomClic(dataUrl, clicRel) {
   });
 }
 
+function regenerarImagenConNumero(paso, numeroEtiqueta) {
+  return new Promise((resolve) => {
+    if (!paso.imagenOriginal) return resolve(paso.imagen);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const cctx = c.getContext('2d');
+      cctx.drawImage(img, 0, 0);
+
+      const color = paso.colorMarcador || '#DC2626';
+      const vw = paso.viewport?.w || c.width;
+      const vh = paso.viewport?.h || c.height;
+      const scaleX = c.width / vw;
+      const scaleY = c.height / vh;
+
+      if (paso.bbox && paso.bbox.width > 4 && paso.bbox.height > 4) {
+        cctx.strokeStyle = color;
+        cctx.lineWidth = Math.max(3, Math.round(3 * scaleX));
+        cctx.strokeRect(
+          Math.round(paso.bbox.left * scaleX) - 4,
+          Math.round(paso.bbox.top * scaleY) - 4,
+          Math.round(paso.bbox.width * scaleX) + 8,
+          Math.round(paso.bbox.height * scaleY) + 8,
+        );
+      }
+
+      if (paso.clicRel) {
+        const cx = Math.round(paso.clicRel.xRel * c.width);
+        const cy = Math.round(paso.clicRel.yRel * c.height);
+        const radio = Math.max(18, Math.round(22 * scaleX));
+        cctx.beginPath();
+        cctx.arc(cx, cy, radio + 10, 0, Math.PI * 2);
+        cctx.fillStyle = `${color}38`;
+        cctx.fill();
+        cctx.beginPath();
+        cctx.arc(cx, cy, radio, 0, Math.PI * 2);
+        cctx.lineWidth = Math.max(4, Math.round(4 * scaleX));
+        cctx.strokeStyle = color;
+        cctx.stroke();
+
+        const txt = String(numeroEtiqueta ?? '').trim();
+        if (txt) {
+          const badgeR = Math.max(13, Math.round(14 * scaleX));
+          const bx = Math.min(c.width - badgeR - 4, cx + radio);
+          const by = Math.max(badgeR + 4, cy - radio);
+          cctx.beginPath();
+          cctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+          cctx.fillStyle = color;
+          cctx.fill();
+          cctx.lineWidth = 2;
+          cctx.strokeStyle = '#FFFFFF';
+          cctx.stroke();
+          cctx.fillStyle = '#FFFFFF';
+          cctx.font = `bold ${Math.max(14, Math.round(15 * scaleX))}px Arial, sans-serif`;
+          cctx.textAlign = 'center';
+          cctx.textBaseline = 'middle';
+          cctx.fillText(txt, bx, by + 1);
+        }
+      }
+      resolve(c.toDataURL('image/png'));
+    };
+    img.src = paso.imagenOriginal;
+  });
+}
+
 function render() {
   tituloManual.value = estadoActual.tituloManual || 'Manual de Usuario';
   autorManual.value = estadoActual.autorManual || '';
@@ -118,7 +185,35 @@ function render() {
 
     const hdr = document.createElement('div');
     hdr.className = 'paso-hdr';
-    hdr.innerHTML = `<span class="paso-num">${esSeccion ? 'SECCIÓN' : `Paso ${numPasoVisible}`}</span>`;
+    const izqHdr = document.createElement('div');
+    izqHdr.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+    izqHdr.innerHTML = `<span class="paso-num">${esSeccion ? 'SECCIÓN' : `Paso ${numPasoVisible}`}</span>`;
+
+    if (!esSeccion && paso.imagenOriginal && paso.clicRel) {
+      const lblNum = document.createElement('span');
+      lblNum.textContent = 'Nº en captura:';
+      lblNum.style.cssText = 'font-size:12px;color:#475569;font-weight:700;';
+      const inpNum = document.createElement('input');
+      inpNum.type = 'text';
+      inpNum.maxLength = 4;
+      inpNum.placeholder = 'Sin Nº';
+      inpNum.value = paso.mostrarNumero === false ? '' : String(paso.numeroEtiqueta ?? paso.numero ?? numPasoVisible);
+      inpNum.style.cssText = 'width:58px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:700;text-align:center;';
+      inpNum.addEventListener('change', async () => {
+        const val = inpNum.value.trim();
+        paso.numeroEtiqueta = val;
+        paso.mostrarNumero = val.length > 0;
+        paso.imagen = await regenerarImagenConNumero(paso, val);
+        paso.imagenCompleta = paso.imagen;
+        paso.zoomActivo = false;
+        await guardar();
+        render();
+      });
+      izqHdr.appendChild(lblNum);
+      izqHdr.appendChild(inpNum);
+    }
+
+    hdr.appendChild(izqHdr);
 
     const acciones = document.createElement('div');
     acciones.className = 'paso-acciones';

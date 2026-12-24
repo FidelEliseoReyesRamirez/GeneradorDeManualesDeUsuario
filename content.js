@@ -240,30 +240,28 @@
   function enviarPaso(evento) {
     if (barraEl) barraEl.style.display = 'none';
     const blurRects = obtenerRectsSensibles();
-    setTimeout(() => {
-      try {
-        chrome.runtime.sendMessage(
-          {
-            tipo: 'REGISTRAR_PASO',
-            evento: {
-              ...evento,
-              blurRects,
-              url: window.location.href,
-              viewportWidth: window.innerWidth,
-              viewportHeight: window.innerHeight,
-            },
+    try {
+      chrome.runtime.sendMessage(
+        {
+          tipo: 'REGISTRAR_PASO',
+          evento: {
+            ...evento,
+            blurRects,
+            url: window.location.href,
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
           },
-          () => {
-            if (barraEl) barraEl.style.display = 'flex';
-            if (typeof evento.x === 'number' && typeof evento.y === 'number') {
-              mostrarDestelloVisual(evento.x, evento.y);
-            }
-          },
-        );
-      } catch {
-        if (barraEl) barraEl.style.display = 'flex';
-      }
-    }, 30);
+        },
+        () => {
+          if (barraEl) barraEl.style.display = 'flex';
+          if (typeof evento.x === 'number' && typeof evento.y === 'number') {
+            mostrarDestelloVisual(evento.x, evento.y);
+          }
+        },
+      );
+    } catch {
+      if (barraEl) barraEl.style.display = 'flex';
+    }
   }
 
   function sincronizar(estado) {
@@ -283,14 +281,15 @@
     }
   });
 
+  // Capturar en pointerdown (antes de que onClick abra modales con animación o navegue)
   document.addEventListener(
-    'click',
+    'pointerdown',
     (e) => {
-      if (!e.isTrusted || !grabandoActivo || pausadoActivo) return;
+      if (!e.isTrusted || e.button !== 0 || !grabandoActivo || pausadoActivo) return;
       if (barraEl && barraEl.contains(e.target)) return;
 
       const ahora = Date.now();
-      if (ahora - ultimoRegistroMs < 250) return;
+      if (ahora - ultimoRegistroMs < 300) return;
       ultimoRegistroMs = ahora;
 
       const x = e.clientX;
